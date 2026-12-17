@@ -1,34 +1,183 @@
-<div id="plant-pet" style="font-family:Arial,sans-serif;text-align:center;max-width:360px;margin:auto;padding:24px;border-radius:20px;background:#fff0f5;color:#75465c">
-  <h2>🌷 My Little Garden</h2>
-  <p>Take care of your little plant!</p>
-  <div id="plant" style="font-size:95px;margin:20px">🌱</div>
-  <div style="font-size:55px">🪴</div>
-  <p id="message" aria-live="polite">Your plant is ready for some love! 💕</p>
-  <p>💗 Happiness: <span id="happy">50</span>%</p>
-  <progress id="meter" value="50" max="100" style="width:85%;accent-color:#e79aba"></progress>
-  <p>✨ Growth points: <span id="growth">0</span></p>
-  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-    <button type="button" id="water" style="padding:12px;border:0;border-radius:12px;background:#c5e8ff;cursor:pointer">💧 Water</button>
-    <button type="button" id="sun" style="padding:12px;border:0;border-radius:12px;background:#ffe6a7;cursor:pointer">☀️ Sunlight</button>
-    <button type="button" id="love" style="padding:12px;border:0;border-radius:12px;background:#ffc4da;cursor:pointer">💕 Love</button>
-  </div>
-</div>
-<script>
-(function(){
-  const root=document.getElementById("plant-pet");
-  let happiness=50, growth=0;
-  const stages=["🌱","🌿","🪴","🌷","🌸"];
-  function care(points,message){
-    happiness=Math.min(100,happiness+10);
-    growth=Math.min(100,growth+points);
-    root.querySelector("#happy").textContent=happiness;
-    root.querySelector("#meter").value=happiness;
-    root.querySelector("#growth").textContent=growth;
-    root.querySelector("#plant").textContent=stages[Math.min(4,Math.floor(growth/25))];
-    root.querySelector("#message").textContent=message;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Little Plant</title>
+<style>
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent !important;
+    font-family: 'Trebuchet MS', Arial, sans-serif;
+    color: #477565;
   }
-  root.querySelector("#water").addEventListener("click",()=>care(10,"Splish splash! Your plant feels refreshed! 💧"));
-  root.querySelector("#sun").addEventListener("click",()=>care(10,"Your plant loves the sunshine! ☀️"));
-  root.querySelector("#love").addEventListener("click",()=>care(5,"Your plant feels loved! 💕"));
+
+  .widget {
+    width: 100%;
+    max-width: 360px;
+    margin: auto;
+    padding: 12px;
+    text-align: center;
+    background: transparent;
+  }
+
+  h2 {
+    margin: 4px 0;
+    font-size: 21px;
+    color: #568a74;
+  }
+
+  .subtitle {
+    font-size: 12px;
+    color: #81a995;
+    margin: 5px 0 10px;
+  }
+
+  .plant {
+    font-size: 90px;
+    line-height: 1.3;
+    margin: 8px 0;
+    transition: transform .3s ease;
+  }
+
+  .plant.growing {
+    transform: scale(1.15);
+  }
+
+  .message {
+    font-size: 12px;
+    min-height: 32px;
+    color: #669783;
+    margin: 8px 0;
+  }
+
+  .label {
+    font-size: 12px;
+    margin: 6px 0;
+  }
+
+  .bar {
+    height: 10px;
+    width: 100%;
+    background: #dcefe5;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 6px 0 12px;
+  }
+
+  .fill {
+    height: 100%;
+    width: 50%;
+    background: #91cbb0;
+    border-radius: 20px;
+    transition: width .4s ease;
+  }
+
+  .buttons {
+    display: flex;
+    gap: 7px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  button {
+    border: 1px solid #b9dccc;
+    background: #d9f2e5;
+    color: #426f5b;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #bce4d0;
+  }
+
+  button:focus-visible {
+    outline: 2px solid #477565;
+    outline-offset: 2px;
+  }
+
+  .growth {
+    font-size: 11px;
+    color: #81a995;
+    margin-top: 12px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body { color: #bce4d0; }
+    h2, .message, .label { color: #bce4d0; }
+    .subtitle, .growth { color: #a0cbb5; }
+  }
+</style>
+</head>
+<body>
+
+<div class="widget">
+  <h2>🌿 My Little Plant</h2>
+  <p class="subtitle">a little growth every day ♡</p>
+
+  <div class="plant" id="plant" aria-label="Your plant">🌱</div>
+
+  <p class="message" id="message" aria-live="polite">
+    Give your little plant some love!
+  </p>
+
+  <p class="label">💚 Happiness: <span id="happiness">50</span>%</p>
+  <div class="bar">
+    <div class="fill" id="happinessBar"></div>
+  </div>
+
+  <div class="buttons">
+    <button type="button" id="water">💧 Water</button>
+    <button type="button" id="sun">☀️ Sunlight</button>
+    <button type="button" id="love">💚 Love</button>
+  </div>
+
+  <p class="growth">🌱 Growth: <span id="growth">0</span>/100</p>
+</div>
+
+<script>
+(function () {
+  let happiness = 50;
+  let growth = 0;
+
+  const plant = document.getElementById("plant");
+  const message = document.getElementById("message");
+  const stages = ["🌱", "🌿", "🪴", "🌷", "🌸"];
+
+  function care(points, text) {
+    happiness = Math.min(100, happiness + 10);
+    growth = Math.min(100, growth + points);
+
+    document.getElementById("happiness").textContent = happiness;
+    document.getElementById("growth").textContent = growth;
+    document.getElementById("happinessBar").style.width = happiness + "%";
+
+    plant.textContent = stages[Math.min(4, Math.floor(growth / 25))];
+    message.textContent = text;
+
+    plant.classList.add("growing");
+    setTimeout(() => plant.classList.remove("growing"), 300);
+  }
+
+  document.getElementById("water").addEventListener("click", () => {
+    care(10, "Your plant feels refreshed! 💧");
+  });
+
+  document.getElementById("sun").addEventListener("click", () => {
+    care(10, "A little sunshine helps you grow! ☀️");
+  });
+
+  document.getElementById("love").addEventListener("click", () => {
+    care(5, "Your plant feels loved! 💚");
+  });
 })();
 </script>
+
+</body>
+</html>
